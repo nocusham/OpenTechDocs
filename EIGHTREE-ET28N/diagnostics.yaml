@@ -1,0 +1,29 @@
+# Optional package; remove after troubleshooting or stability testing.
+debug:
+  update_interval: 60s
+sensor:
+  - platform: debug
+    free:
+      name: "Free heap"
+      entity_category: diagnostic
+    min_free:
+      name: "Minimum free heap"
+      entity_category: diagnostic
+    block:
+      name: "Largest free heap block"
+      entity_category: diagnostic
+    fragmentation:
+      name: "Heap fragmentation"
+      entity_category: diagnostic
+    loop_time:
+      name: "Loop time"
+      entity_category: diagnostic
+  - platform: uptime
+    name: "Uptime"
+    entity_category: diagnostic
+    update_interval: 60s
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Reset reason"
+      entity_category: diagnostic

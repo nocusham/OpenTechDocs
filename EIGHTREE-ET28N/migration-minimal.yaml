@@ -1,0 +1,25 @@
+# TEMPORARY firmware for migration from Tasmota; not a normal operating firmware.
+# Disconnect all loads first. Use the same device name and secrets as final YAML.
+esphome:
+  name: eightree-et28n
+  friendly_name: EIGHTREE ET28N
+  min_version: 2026.11.0
+esp32:
+  variant: esp32c3
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+logger:
+  level: DEBUG
+  baud_rate: 0
+api:
+  encryption:
+    key: !secret eightree_et28n_encryption_key
+ota:
+  - platform: esphome
+    password: !secret eightree_et28n_migration_ota_password
+    allow_partition_access: true
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  min_auth_mode: WPA2
