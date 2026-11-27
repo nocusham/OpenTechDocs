@@ -2,7 +2,7 @@
 
 This guide describes how an EIGHTREE ET28N smart plug running Tasmota can be converted to ESPHome over Wi-Fi, without opening the enclosure. The resulting device provides local relay control, power and energy monitoring, configurable power-on behavior, a protected energy reset and a passive Bluetooth proxy for Home Assistant.
 
-The procedure is based on a migration performed on 24–25 November 2026. See the separate [test report](TEST-REPORT.md) for measurements, observed problems and limitations. Optional troubleshooting sensors are described in [Diagnostics](DIAGNOSTICS.md). [API and OTA key rotation](API-OTA-KEY-ROTATION.md) is a separate procedure, not a requirement for a fresh installation.
+The procedure is based on a migration performed on 24–25 November 2026, followed by a completed stability trial and final functional check on 27 November. See the separate [test report](TEST-REPORT.md) for measurements, observed problems and limitations. Optional troubleshooting sensors are described in [Diagnostics](DIAGNOSTICS.md). [API and OTA key rotation](API-OTA-KEY-ROTATION.md) is a separate procedure, not a requirement for a fresh installation.
 
 > [!WARNING]
 > This is a mains-powered appliance. Disconnect all loads during firmware migration and use a stable power supply. Do not open or connect serial equipment to an energized plug. A wrong image, incompatible flash layout, interrupted partition-table or bootloader write can leave the plug unable to boot; recovery may require qualified service or isolated serial access. A Tasmota configuration backup is not a full flash backup and is not a guaranteed way back to Tasmota. Do not use this procedure unless you accept the risk of losing the device.
@@ -16,7 +16,7 @@ The procedure is based on a migration performed on 24–25 November 2026. See th
 | Flash | 4 MB |
 | Starting firmware | Factory-installed Tasmota 14.1.0.3 on the reference unit |
 | Safeboot | Tasmota 13.4.0 |
-| ESPHome | 2026.11.0 |
+| ESPHome | 2026.11.0 (migration and stability tests); 2026.11.1 (final functional check) |
 | Framework | ESP-IDF 5.5.6 |
 | Energy monitor | BL0937 |
 
@@ -28,7 +28,7 @@ Files:
 
 - [migration-minimal.yaml](migration-minimal.yaml): small, temporary migration firmware.
 - [eightree-et28n.yaml](eightree-et28n.yaml): complete normal operating configuration.
-- [diagnostics.yaml](diagnostics.yaml): optional monitoring package, not part of normal firmware.
+- [diagnostics.yaml](diagnostics.yaml): optional monitoring package, not included in the standard operating YAML; entities disabled by default.
 
 No precompiled firmware is supplied. ESPHome binaries contain your credentials. Build them locally and never publish them.
 
@@ -222,7 +222,7 @@ wifi:
 
 This disables the timeout-driven reboots, not every possible crash, watchdog reset, power failure or safe-mode reboot. Some network faults may then require manual recovery. The local relay/button and energy calculations do not depend on a connected HA client. HA cannot receive data while the network is unavailable; the cumulative energy counter is not a full offline time-series buffer.
 
-For a refrigerator, consider Always on as the configured power-on behavior, and ensure that the plug is rated for the compressor's inductive load and starting current. Check the appliance manufacturer's restart requirements. Do not use a smart plug as the sole protection for temperature-sensitive contents, and avoid deliberate power interruptions to a compressor during testing or firmware updates. Use a harmless test load instead. The reference configuration does not implement a compressor restart delay or a failsafe bypass; a relay failure or safe mode may leave the load off. The isolated WLAN test and long-term refrigerator trial are not complete at the time of this report.
+For a refrigerator, consider Always on as the configured power-on behavior, and ensure that the plug is rated for the compressor's inductive load and starting current. Check the appliance manufacturer's restart requirements. Do not use a smart plug as the sole protection for temperature-sensitive contents, and avoid deliberate power interruptions to a compressor during testing or firmware updates. Use a harmless test load instead. The reference configuration does not implement a compressor restart delay or a failsafe bypass; a relay failure or safe mode may leave the load off. The controlled Wi-Fi disable/enable test and more than 48 hours of refrigerator operation passed on ESPHome 2026.11.0; the final functional check passed on 2026.11.1. See the [test report](TEST-REPORT.md) for observations and limits, including the distinction between disabling Wi-Fi and real AP failure.
 
 ## 12. Troubleshooting and optional diagnostics
 
@@ -237,7 +237,7 @@ For a refrigerator, consider Always on as the configured power-on behavior, and 
 | Current is temporarily zero after switching on | Wait for a complete voltage/current measurement cycle before interpreting the value. |
 | BLE sensors are missing | Check that the passive scanner runs, HA sees this proxy and the sensors broadcast compatible advertisements. |
 
-If you want runtime heap measurements and reboot reasons, use the separate [optional diagnostics guide](DIAGNOSTICS.md). It is not necessary for ordinary operation.
+If you want runtime heap measurements and reboot reasons, use the separate [optional diagnostics guide](DIAGNOSTICS.md). It is not necessary for ordinary operation. The reference device retains the optional diagnostics in firmware, with all seven entities disabled in Home Assistant by default or manually for existing registry entries. They can be re-enabled in HA without flashing.
 
 ## References
 
