@@ -1,12 +1,12 @@
 # EIGHTREE ET28N — Migration and validation report
 
-**Initial report:** 25 November 2026. This is a record of one device, not a product certification or a step-by-step guide. The migration instructions are in [README.md](README.md). All network identifiers and credentials have been removed; no raw logs, screenshots, firmware or configuration backups are included.
+**Initial report:** 25 November 2026. **Updated:** 27 November 2026. This is a record of one device, not a product certification or a step-by-step guide. The migration instructions are in [README.md](README.md). All network identifiers and credentials have been removed; no raw logs, screenshots, firmware or configuration backups are included.
 
 ## Scope and environment
 
 - One EIGHTREE ET28N with ESP8685 / ESP32-C3 revision 0.4, 4 MB flash and BL0937 metering.
 - Factory-installed Tasmota 14.1.0.3 (owner-confirmed), safeboot 13.4.0; migrated on 24 November 2026.
-- ESPHome 2026.11.0, ESP-IDF 5.5.6, Device Builder 1.28.1; Home Assistant 2026.11.2.
+- Migration and stability tests: ESPHome 2026.11.0, ESP-IDF 5.5.6, Device Builder 1.28.1; Home Assistant 2026.11.2 at initial testing. Final functional check: ESPHome 2026.11.1, ESP-IDF 5.5.6, Home Assistant 2026.11.3.
 - Test load: nominal 230 V, 60 W incandescent lamp. A multimeter was used for voltage comparison; no calibrated reference current/power meter was used.
 - A refrigerator was used for an initial overnight deployment. It was returned to direct mains power for subsequent firmware updates and network testing.
 - The tested YAML used German entity/option names and initially defaulted to Always off. The proposed public YAML translates names and defaults to Restore last state, with an initial off relay state. All three English configuration variants (minimal migration, normal operation, normal operation with diagnostics) passed ESPHome 2026.11.0 configuration validation on 25 November 2026 using locally supplied credentials. They have not yet been compiled or flashed on the reference device. The guide groups intermediate steps for readability rather than claiming every reordered build was performed verbatim.
@@ -155,14 +155,97 @@ All three variants were checked using ESPHome 2026.11.0 and ESP-IDF 5.5.6. Crede
 
 Recompilation of the three English variants was intentionally skipped by the owner. Users must compile their own minimal firmware and verify its running image size before the direct partition migration. Validation alone does not establish that it fits the direct partition-migration limit or that the translated application behaves identically on hardware.
 
-## 9. Remaining validation
+## 9. Controlled Wi-Fi outage
 
-| Test | Status |
+On 25 November 2026, a temporary diagnostic button executed a local script that waited two seconds, disabled Wi-Fi for 20 minutes and then enabled Wi-Fi. Both reboot timeouts were zero. The lamp was used instead of the refrigerator. The temporary button and script were removed after the test.
+
+| Event (CET) | Observation |
 | --- | --- |
-| Controlled Wi-Fi disable/enable test with harmless lamp | Planned, not yet performed |
-| Actual access-point loss with ongoing reconnect attempts | Not tested; controlled Wi-Fi disable is not equivalent |
-| 48-hour refrigerator deployment with diagnostics | Planned |
-| Removal of diagnostics after stability test | Planned |
-| English YAML / package variants | Configuration validation passed; recompilation intentionally skipped |
+| 08:58:19.938 | Test start logged |
+| 08:58:21.891 | Wi-Fi disabling logged |
+| 09:00:30.056 | HA outlet entity became unavailable |
+| 09:18:21.891 | Expected local Wi-Fi enable time (not directly observed) |
+| 09:18:33.687 | API reconnection observed in logs |
+| 09:18:33.733 | HA outlet entity returned to on |
 
-The initial overnight refrigerator use confirmed functional BTHome reception, but did not include uptime/heap history and does not replace the planned 48-hour test. A controlled Wi-Fi disable action is intended to check local operation and later reconnection; it does not establish behavior during every real radio/network fault. Future results will be added after completion. No long-term reliability claim is made at this stage.
+The interval from Wi-Fi disabling to observed API reconnection was 20 min 11.796 s; HA-recorded unavailability was 18 min 3.677 s. Neither is an exact measurement of radio association loss.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Uptime (s) | 183 | 1,443 |
+| Energy (kWh) | 0.2923 | 0.3125 |
+| Power (W) | 57.4 | 57.6 |
+| Free heap (B) | 115,660 | 115,420 |
+| Minimum free heap (B) | 100,996 | 100,996 |
+| Largest free block (B) | 106,496 | 102,400 |
+| Fragmentation (%) | 7.9 | 11.3 |
+| Loop time (ms) | 23 | 50 |
+
+The operator confirmed that the lamp never went out. Uptime advanced normally, energy increased by 20.2 Wh and the API and BLE scanner recovered. **Result: passed for controlled Wi-Fi disable/enable.** Actual AP failure with repeated reconnection attempts was not tested. The temporary test build used 1,255,745 B of image space and 135,859 B of static RAM; removing the test code returned both figures to their previous values.
+
+## 10. Refrigerator stability trial (ESPHome 2026.11.0)
+
+The reference plug was deployed with Always on selected, both network reboot timeouts set to zero, passive BLE and all seven diagnostic entities enabled. The baseline screenshot was taken on 25 November at 09:34 CET; the final screenshot was taken on 27 November at approximately 11:17 CET. The observed uptime and difference between screenshots exceed 48 hours.
+
+| Metric | Baseline | Final screenshot |
+| --- | ---: | ---: |
+| Uptime (s) | 423 | 179,404 |
+| Energy (kWh) | 0.3172 | 1.2743 |
+| Free heap (B) | 115,664 | 115,944 |
+| Minimum free heap (B) | 86,048 | 77,876 |
+| Largest free block (B) | 102,400 | 102,400 |
+| Fragmentation (%) | 11.5 | 11.7 |
+| Loop time (ms) | 23 | 21 |
+| Reset reason | power-on event | power-on event |
+| Relay | On | On |
+
+Uptime at the final screenshot was 49 h 50 min 4 s; the difference between uptime readings was 49 h 43 min 1 s. The counter increased by 0.9571 kWh (approximately 19.25 W average over that difference). These are rounded screenshot values, not calibrated energy measurements.
+
+The HA history export contains 46,481 rows from 25 November 10:00 to 27 November 11:18 CET. The export starts after the baseline screenshot. Statistics below describe recorded state changes, not uniformly spaced samples.
+
+| Metric | Minimum | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| Free heap (B) | 111,932 | 115,916 | 116,120 |
+| Largest free block (B) | 98,304 | 102,400 | 102,400 |
+| Fragmentation (%) | 8.52 | 11.66 | 13.35 |
+| Loop time (ms) | 19 | 21 | 35 |
+
+The daily median free heap was 115,916 B on all three calendar days. The minimum free heap had already reached 77,876 B at the start of the export and did not decrease further. The largest free block temporarily decreased to 98,304 B and recovered. The 2,959 uptime records had no backward step, with a maximum interval of 64.676 s. The 17,750 energy records had no backward step. The export contains no unknown/unavailable states and no recorded relay-off state. This does not exclude very brief disturbances between observations. Recorded power ranged from 2.07 to 202.74 W, voltage from 219.65 to 230.66 V and current reached 0.892 A. The 10-second metering interval cannot characterize compressor inrush. **Result: passed for observed stability, local operation and energy continuity; no progressive heap loss was detected in this trial.**
+
+### BTHome reception and temperature
+
+HA Bluetooth visualization identified this plug as a receiving adapter at the start and end of the trial. A separate history export contained 12,105 rows, covering 25 November 09:00 to 27 November 11:26 CET. There were 3,002 temperature and 8,976 humidity records, with no unknown/unavailable states.
+
+| Metric | Minimum | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| Temperature (°C) | 7.15 | 7.59 | 8.56 |
+| Relative humidity (%) | 18.52 | 21.51 | 30.77 |
+| Battery voltage (V) | 3.021 | 3.024 | 3.025 |
+
+The longest interval between recorded temperature changes was 10 min 6 s and between humidity changes 2 min 45 s. State-change history cannot establish radio packet delivery rate. Other proxies may have contributed between the two adapter observations. No sustained warming suggestive of an outage was apparent; this is not a food-storage safety assessment. **Result: BTHome reception demonstrated at both endpoints and ongoing sensor history observed.**
+
+## 11. Final operating firmware (ESPHome 2026.11.1)
+
+On 27 November the seven diagnostic entities were changed to `disabled_by_default: true`. The German reference configuration validated successfully under both 2026.11.0 and 2026.11.1. The latter was compiled and installed via encrypted OTA using a harmless test load.
+
+| Metric | Result |
+| --- | --- |
+| Image size | 1,254,633 B (68.4% application flash) |
+| Static RAM | 135,739 B (42.25%) |
+| Encrypted OTA total update duration | 14.25 s |
+| Free heap at 11 s uptime | 107,876 B |
+| Reset reason | Reboot request from esphome.ota |
+| API / BLE | HA reconnected; passive scanner RUNNING |
+| Bootloader rollback / partition layout | Support reported / unchanged |
+| Energy after reboot | 1.2793 kWh |
+
+Image size and static RAM were identical to the diagnostic 2026.11.0 build. Disabling entities by default is not a device-side resource optimization. The operator confirmed all seven final checks: HA relay control, plausible metering, continued energy accumulation, physical button, LED, Always on setting and live diagnostics. The operator subsequently disabled all seven existing diagnostic entities in HA. They remain in firmware and can be re-enabled without flashing. The 48-hour trial applies to 2026.11.0, not 2026.11.1. The final check on 2026.11.1 was a short functional regression test.
+
+## 12. Remaining limitations
+
+- Single reference unit; no product certification or general reliability guarantee.
+- Real AP failure with ongoing reconnect attempts, forced OTA rollback and an exhaustive power-failure test were not performed.
+- The plug initializes its relay off during boot; it is not an uninterrupted power source or a compressor protection device.
+- The published English examples were validated before the final diagnostic default change, but were intentionally not compiled or flashed. The equivalent inline German configuration was validated, compiled and tested on 2026.11.1. The revised English package has not been separately validated with ESPHome.
+- The reference firmware retains diagnostics; the optional removal procedure has not been exercised.
+- No raw histories, network identifiers, credentials, screenshots or firmware binaries are included.
