@@ -1,4 +1,4 @@
-# Optional package; remove after troubleshooting or stability testing.
+# Optional package; diagnostics are available but disabled by default in HA.
 debug:
   update_interval: 60s
 sensor:
@@ -6,24 +6,31 @@ sensor:
     free:
       name: "Free heap"
       entity_category: diagnostic
+      disabled_by_default: true
     min_free:
       name: "Minimum free heap"
       entity_category: diagnostic
+      disabled_by_default: true
     block:
       name: "Largest free heap block"
       entity_category: diagnostic
+      disabled_by_default: true
     fragmentation:
       name: "Heap fragmentation"
       entity_category: diagnostic
+      disabled_by_default: true
     loop_time:
       name: "Loop time"
       entity_category: diagnostic
+      disabled_by_default: true
   - platform: uptime
     name: "Uptime"
     entity_category: diagnostic
+    disabled_by_default: true
     update_interval: 60s
 text_sensor:
   - platform: debug
     reset_reason:
       name: "Reset reason"
       entity_category: diagnostic
+      disabled_by_default: true
